@@ -8,7 +8,7 @@ const add = (type, dur, params = {}, trans = 0.7) => S.push({ type, dur, params,
 add('opening', 9.0, {}, 0);
 
 // ---------------- CHAPTER 1 ----------------
-add('globe', 6.0, { from: 'BHX', to: 'MAN', date: '11 JUNE 2026', chapter: 'CHAPTER ONE', chapterTitle: 'Birmingham · Manchester', style: 'high', sun: 'day' });
+add('globe', 6.0, { from: 'BOM', to: 'MAN', date: '11 JUNE 2025', chapter: 'CHAPTER ONE', chapterTitle: 'Mumbai · Manchester', style: 'high', sun: 'day' });
 add('airport', 5.5, { env: 'MAN', action: 'landing', tod: 'golden', cam: 'threshold', arrival: 'MAN' });
 add('globe', 5.0, { from: 'MAN', to: 'AGP', date: '16 MAY 2026', style: 'low', sun: 'day' });
 add('airport', 4.5, { env: 'MAN', action: 'takeoff', tod: 'day', cam: 'side' });

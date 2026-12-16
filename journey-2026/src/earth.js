@@ -8,13 +8,26 @@ import { CITY_LIGHTS } from './cities.js';
 import { ll2v, slerp, angleBetween, AIRPORTS } from './geo.js';
 import { makeGlow, setGlow } from './aircraft.js';
 
+function unwrap(r) {
+  let off = 0, prev = null;
+  const u = r.map(([lon, lat]) => { if (prev !== null) { const d = lon + off - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lon + off; return [lon + off, lat]; });
+  if (off !== 0) { // ring encircles a pole: close it through that pole
+    const pole = u.reduce((s, p) => s + p[1], 0) / u.length < 0 ? -90 : 90;
+    u.push([u[u.length - 1][0], pole], [u[0][0], pole]);
+  }
+  const lons = u.map((p) => p[0]).sort((x, y) => x - y), med = lons[lons.length >> 1];
+  const k = Math.round(med / 360) * 360; // keep the bulk of the ring inside [-180, 180]
+  return k ? u.map(([lo, la]) => [lo - k, la]) : u;
+}
 function drawGeo(g, geom, W, H, mode) {
   const ring = (coords) => {
     coords.forEach(([lon, lat], i) => { const x = (lon + 180) / 360 * W, y = (90 - lat) / 180 * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });
   };
   const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : null;
   g.beginPath();
-  if (polys) polys.forEach((p) => p.forEach((r) => { ring(r); g.closePath(); }));
+  if (polys) {
+    for (const shift of [-360, 0, 360]) polys.forEach((p) => p.forEach((r) => { ring(unwrap(r).map(([lo, la]) => [lo + shift, la])); g.closePath(); }));
+  }
   else if (geom.type === 'MultiLineString') geom.coordinates.forEach((l) => {
     // skip segments that wrap the antimeridian
     let prev = null; l.forEach(([lon, lat]) => { const x = (lon + 180) / 360 * W, y = (90 - lat) / 180 * H; if (prev && Math.abs(prev - x) < W / 2) g.lineTo(x, y); else g.moveTo(x, y); prev = x; });
@@ -31,7 +44,7 @@ export function buildRegionTexture() {
   const proj = (geom, mode) => {
     const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
     g.beginPath();
-    polys.forEach((p) => p.forEach((r) => { r.forEach(([lon, lat], i) => { const x = (lon - lon0) / (lon1 - lon0) * W, y = (lat1 - lat) / (lat1 - lat0) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }));
+    polys.forEach((p) => p.forEach((r) => { unwrap(r).forEach(([lon, lat], i) => { const x = (lon - lon0) / (lon1 - lon0) * W, y = (lat1 - lat) / (lat1 - lat0) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }));
     g.fill('evenodd');
   };
   g.fillStyle = '#fff'; feature(land10, land10.objects.land).features.forEach((f) => proj(f.geometry));

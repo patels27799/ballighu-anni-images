@@ -13,7 +13,7 @@ import { SHOTS } from './timeline.js';
 const D2R = Math.PI / 180;
 const COUNTRY = { BHX: 'ENGLAND', MAN: 'ENGLAND', AGP: 'SPAIN', IST: 'TÜRKIYE', TIA: 'ALBANIA', KEF: 'ICELAND', GLA: 'SCOTLAND', LHR: 'ENGLAND', BOM: 'INDIA' };
 const CITY_UP = { BHX: 'BIRMINGHAM', MAN: 'MANCHESTER', AGP: 'MÁLAGA', IST: 'ISTANBUL', TIA: 'TIRANA', KEF: 'REYKJAVÍK', GLA: 'GLASGOW', LHR: 'LONDON HEATHROW', BOM: 'MUMBAI' };
-const ALL_ROUTES = [['BHX', 'MAN'], ['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
+const ALL_ROUTES = [['BOM', 'MAN'], ['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
 
 function heading(from, to) {
   const { up, east, north } = frameAt(from);
@@ -279,14 +279,14 @@ export class Director {
     this.resetGlobe();
     const D = shot.dur, G = this.globe, cam = this.cam; cam.fov = 32;
     const k = ease('power2.inOut', remap(lt, 0, D));
-    const focus = ll2v(lerp(46, 38, k), lerp(8, 30, k), 1);
-    camAt(cam, focus, lerp(0.75, 2.6, k), lerp(0.75, 0.3, k), lerp(1.75, 1.95, k), -0.35);
+    const focus = ll2v(lerp(50, 43, k), lerp(8, 24, k), 1);
+    camAt(cam, focus, lerp(1.0, 2.4, k), lerp(0.45, 0.12, k), lerp(0.25, 0.05, k), 0.22);
     ALL_ROUTES.forEach(([f, t], i) => {
       const ret = i === 2 || i === 4 || i === 6 || i === 8; const r = this.route(f, t, ret);
       const p = ease('power2.inOut', remap(lt, 0.15 + i * 0.16, 1.2 + i * 0.16));
       r.set(p, 0, 1);
     });
-    Object.keys(AIRPORTS).forEach((c, i) => G.markers[c].set(E('power2.out', lt, 0.2 + i * 0.12, 0.8 + i * 0.12), T, clamp(cam.position.length() - 1, 0.1, 0.4) * 1.6));
+    Object.keys(AIRPORTS).filter((c) => c !== 'BHX').forEach((c, i) => G.markers[c].set(E('power2.out', lt, 0.2 + i * 0.12, 0.8 + i * 0.12), T, clamp(cam.position.length() - 1, 0.1, 0.4) * 1.6));
     const sun = sunFor('dusk', ll2v(45, 20, 1));
     this.globePass(sun, T, { cloud: 0.6 });
     return { exposure: 1.05, bloomK: 0.85 };
@@ -501,7 +501,7 @@ export class Director {
       O.txt(g, '2026 — A YEAR OF JOURNEYS', 1920, 440, { fam: O.SERIF, size: 200, weight: 500, ls: lerp(18, 34, lt / D), align: 'center', a: a1, grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.3)', blur: (1 - ease('power2.out', remap(lt, 2.2, 3.6))) * 14 });
       const lw = 760 * ease('power3.inOut', remap(lt, 3, 4.4));
       O.line(g, 1920 - lw, 520, 1920 + lw, 520, { a: a1 * 0.7, w: 2.5 });
-      O.txt(g, '13 FLIGHTS   ·   9 AIRPORTS   ·   6 COUNTRIES', 1920, 620, { size: 46, weight: 400, ls: 18, color: O.SILVER, align: 'center', a: a2 });
+      O.txt(g, '13 FLIGHTS   ·   8 AIRPORTS   ·   6 COUNTRIES', 1920, 620, { size: 46, weight: 400, ls: 18, color: O.SILVER, align: 'center', a: a2 });
     }
     g.restore();
   }

@@ -15,7 +15,7 @@ Every pixel is rendered by custom WebGL shaders, and every sound is synthesized 
 | Chapter | Flights | Scenes |
 |---|---|---|
 | Opening | — | Sunrise over Earth's limb · *MY JOURNEY THROUGH 2026* |
-| 1 · Birmingham · Manchester | BHX→MAN 11 Jun · MAN→AGP 16 May · AGP→MAN 20 May | Globe route · golden-hour landing at MAN · takeoff · cruise · Málaga sunset landing · return arc |
+| 1 · Mumbai · Manchester | BOM→MAN 11 Jun 2025 · MAN→AGP 16 May · AGP→MAN 20 May | Globe route · golden-hour landing at MAN · takeoff · cruise · Málaga sunset landing · return arc |
 | 2 · Istanbul | MAN→IST 12 Jun · IST→MAN 17 Jun | Chase-cam takeoff · golden cruise · landing beside the Bosphorus with a suspension bridge, domes and minarets |
 | 3 · Istanbul · Autumn | MAN→IST 29 Sep · IST→MAN 4 Oct | Dusk head-on takeoff · sunset curvature shot · night arrival over the lit city |
 | 4 · Tirana | MAN→TIA 10 Oct · TIA→MAN 14 Oct | Aerial drone takeoff · overhead cruise · colourful Balkan blocks, pyramid landmark, mountains |

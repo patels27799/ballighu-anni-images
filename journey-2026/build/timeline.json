@@ -16,11 +16,11 @@
    "end": 14.3,
    "trans": 0.7,
    "params": {
-    "from": "BHX",
+    "from": "BOM",
     "to": "MAN",
-    "date": "11 JUNE 2026",
+    "date": "11 JUNE 2025",
     "chapter": "CHAPTER ONE",
-    "chapterTitle": "Birmingham · Manchester",
+    "chapterTitle": "Mumbai · Manchester",
     "style": "high",
     "sun": "day"
    }
