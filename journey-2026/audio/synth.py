@@ -128,13 +128,14 @@ CH = {
 BASS = {'D': 'D2', 'A/C#': 'C#2', 'Bm': 'B1', 'G': 'G1', 'A': 'A1', 'Em': 'E2', 'Gmaj7': 'G1', 'Dadd9': 'D2', 'F#m': 'F#1'}
 plan = []  # (time, chord, len, intensity)
 t = 0.0
-plan.append((0.0, 'Dadd9', 9.0, 0.6)); t = 9.0
+OPEN = round(shots[1]['start'], 3)
+plan.append((0.0, 'Dadd9', OPEN, 0.6)); t = OPEN
 CL = 4.0
 prog_a = ['D', 'A/C#', 'Bm', 'G']; prog_b = ['Bm', 'G', 'D', 'A']; prog_c = ['G', 'A', 'F#m', 'Bm']
 while t < finale - 0.01:
     ci = sum(1 for c in chap_starts if c <= t + 0.01)
     prog = prog_b if ci in (3, 5) else prog_a
-    k = int(round((t - 9.0) / CL)) % 4
+    k = int(round((t - OPEN) / CL)) % 4
     L = min(CL, finale - t)
     plan.append((t, prog[k], L, 0.55 + 0.05 * ci)); t += L
 k = 0
@@ -156,7 +157,7 @@ for (t0, ch, L, inten) in plan:
     bass = (np.sin(2 * np.pi * midi(b) * tt) + 0.25 * np.sin(4 * np.pi * midi(b) * tt)) * env_adsr(n, 0.6, 1.0)
     place(mus_dry, t0, bass * (0.10 + 0.05 * inten))
     # piano / bell melody on chord tones
-    if t0 >= 4.0:
+    if t0 >= OPEN - 0.01:
         tones = sorted(set([n % 12 for n in notes]))
         steps = [0.0, 1.0, 1.5, 2.5, 3.0] if inten >= 0.8 else [0.0, 1.5, 2.5]
         for s in steps:
@@ -167,8 +168,8 @@ for (t0, ch, L, inten) in plan:
             if m > nm('D6'): m -= 12
             place(pno, t0 + s, piano(m, 4.0, 0.45 + 0.25 * inten), pan=float(mel_rng.uniform(-0.4, 0.4)))
 # shimmering bells in the opening and finale
-for i in range(16):
-    place(pno, 1.0 + i * 0.5, bell(nm(['A5', 'D6', 'E6', 'F#6'][i % 4]) , 4, 0.25), pan=(-0.5 if i % 2 else 0.5))
+for i in range(int(OPEN / 0.5) + 2):
+    place(pno, 0.6 + i * 0.5, bell(nm(['A5', 'D6', 'E6', 'F#6'][i % 4]) , 4, 0.25), pan=(-0.5 if i % 2 else 0.5))
 for i in range(24):
     place(pno, mumbai + 1.0 + i * 0.33, bell(nm(['D6', 'F#6', 'A6', 'E6', 'B5', 'A5'][i % 6]), 4, 0.22), pan=float(np.sin(i)))
 # cinematic hits

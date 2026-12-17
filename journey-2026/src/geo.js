@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 
 export const AIRPORTS = {
-  BHX: { code: 'BHX', city: 'Birmingham', country: 'United Kingdom', lat: 52.4539, lon: -1.7480 },
   MAN: { code: 'MAN', city: 'Manchester', country: 'United Kingdom', lat: 53.3537, lon: -2.2750 },
   AGP: { code: 'AGP', city: 'Málaga', country: 'Spain', lat: 36.6749, lon: -4.4991 },
   IST: { code: 'IST', city: 'Istanbul', country: 'Türkiye', lat: 41.2753, lon: 28.7519 },

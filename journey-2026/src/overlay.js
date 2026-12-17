@@ -1,4 +1,4 @@
-// Premium typography layer, drawn in a 3840x2160 logical space on a 2D canvas over the WebGL frame.
+// Premium typography layer, drawn in a 1080x1920 (9:16) logical space on a 2D canvas over the WebGL frame.
 import { clamp, ease, remap } from './util.js';
 
 export const SERIF = '"Cormorant Garamond"', SANS = 'Montserrat';
@@ -50,15 +50,21 @@ export function planeGlyph(g, x, y, s, { color = WHITE, a = 1, rot = 0 } = {}) {
   g.lineTo(-50, 20); g.lineTo(-44, 20); g.lineTo(-34, 6); g.lineTo(-10, 6); g.lineTo(-24, 46); g.lineTo(-14, 46); g.lineTo(8, 6); g.lineTo(30, 6); g.bezierCurveTo(40, 6, 48, 5, 50, 0);
   g.fill(); g.restore();
 }
-export function bottomShade(g, a) {
-  if (a <= 0.003) return; g.save(); g.globalAlpha = a; const gr = g.createLinearGradient(0, 1300, 0, 2160);
-  gr.addColorStop(0, 'rgba(2,5,14,0)'); gr.addColorStop(1, 'rgba(2,5,14,0.72)'); g.fillStyle = gr; g.fillRect(0, 1300, 3840, 860); g.restore();
+export function bottomShade(g, a, y0 = 1000, y1 = 1920) {
+  if (a <= 0.003) return; g.save(); g.globalAlpha = clamp(a); const gr = g.createLinearGradient(0, y0, 0, y1);
+  gr.addColorStop(0, 'rgba(2,5,14,0)'); gr.addColorStop(0.45, 'rgba(2,5,14,0.55)'); gr.addColorStop(1, 'rgba(2,5,14,0.8)'); g.fillStyle = gr; g.fillRect(0, y0, 1080, y1 - y0); g.restore();
 }
+export function topShade(g, a, y1 = 520) {
+  if (a <= 0.003) return; g.save(); g.globalAlpha = clamp(a); const gr = g.createLinearGradient(0, 0, 0, y1);
+  gr.addColorStop(0, 'rgba(2,5,14,0.6)'); gr.addColorStop(1, 'rgba(2,5,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1080, y1); g.restore();
+}
+// Largest font size <= opt.size at which s fits in maxW.
+export function fit(g, s, opt, maxW) { const w = measure(g, s, opt); return w > maxW ? { ...opt, size: opt.size * maxW / w, ls: (opt.ls || 0) * maxW / w } : opt; }
 export function fadeIO(t, t0, t1, din = 0.6, dout = 0.6) { return Math.min(ease('power2.out', remap(t, t0, t0 + din)), 1 - ease('power2.in', remap(t, t1 - dout, t1))); }
 export const GOLD_GRAD = [[0, '#b8924a'], [0.45, '#f3dfa8'], [0.55, '#fff4d6'], [1, '#c49a52']];
 export const SILVER_GRAD = [[0, '#9aa6b5'], [0.5, '#ffffff'], [1, '#aab4c2']];
-export function titleShade(g, x, y, a) {
-  if (a <= 0.003) return; g.save(); g.globalAlpha = clamp(a); g.translate(x, y); g.scale(3.2, 1);
-  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 520); gr.addColorStop(0, 'rgba(3,6,16,0.6)'); gr.addColorStop(0.6, 'rgba(3,6,16,0.3)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
+export function titleShade(g, x, y, a, sx = 1.25, sy = 1) {
+  if (a <= 0.003) return; g.save(); g.globalAlpha = clamp(a); g.translate(x, y); g.scale(sx, sy);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 520); gr.addColorStop(0, 'rgba(3,6,16,0.62)'); gr.addColorStop(0.6, 'rgba(3,6,16,0.3)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
   g.fillStyle = gr; g.fillRect(-520, -520, 1040, 1040); g.restore();
 }

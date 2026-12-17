@@ -7,7 +7,7 @@ import { SHOTS, FPS, DURATION, TOTAL_FRAMES } from './timeline.js';
 import { ease, remap, clamp } from './util.js';
 
 const qs = new URLSearchParams(location.search);
-window.DBG_NOCLOUD = qs.has('nocloud'); const W = +(qs.get('w') || 3840), H = +(qs.get('h') || 2160);
+window.DBG_NOCLOUD = qs.has('nocloud'); const W = +(qs.get('w') || 1080), H = +(qs.get('h') || 1920);
 
 async function boot() {
   await loadFonts();
@@ -42,7 +42,7 @@ async function boot() {
     post.composite({ mixK: k, exposure: mixP('exposure', 1), bloomK: mixP('bloomK', 0.6), warm: mixP('warm', 0), fade, flash, seed: (f * 0.6180339) % 1 * 100 });
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(renderer.domElement, 0, 0);
-    g.setTransform(W / 3840, 0, 0, H / 2160, 0, 0);
+    g.setTransform(dir.LW === 1080 ? W / 1080 : W / 3840, 0, 0, dir.LW === 1080 ? H / 1920 : H / 2160, 0, 0);
     dir.overlay(g, a, t - a.start, (b ? 1 - k : 1) * fade);
     if (b) dir.overlay(g, b, t - b.start, k * fade);
     if (format === 'none') return null;

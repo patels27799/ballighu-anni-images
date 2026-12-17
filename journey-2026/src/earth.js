@@ -221,12 +221,12 @@ export class Route {
       uniforms: { progress: { value: 0 }, tail: { value: 0 }, color: { value: new THREE.Color(color) }, core: { value: core }, fade: { value: 1 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `uniform float progress, tail, core, fade; uniform vec3 color; varying vec2 vUv; varying vec3 vN, vW;
-        void main(){ float x=vUv.x; if(x>progress || x<tail) discard;
+        void main(){ float x=vUv.x; if(x>progress || x<tail) discard; float tk = tail > 0. ? smoothstep(tail, tail + 0.05, x) : 1.;
           vec3 V=normalize(cameraPosition-vW); float f=abs(dot(normalize(vN),V));
           float head=exp(-(progress-x)*60.);
           float a = core>.5 ? (0.55+0.45*f)*(1.+head*2.5) : pow(f,2.)*(0.35+head*1.2);
           vec3 c = core>.5 ? mix(color*1.5, vec3(1.), .2+head*.5) : color;
-          gl_FragColor=vec4(c*a*fade*(core>.5?1.5:0.55),1.); }`,
+          gl_FragColor=vec4(c*a*fade*tk*(core>.5?1.5:0.55),1.); }`,
     }));
     this.coreMesh = mk(0.0011 + this.h * 0.0016, 1); this.glowMesh = mk(0.0042 + this.h * 0.0045, 0);
     this.group = new THREE.Group(); this.group.add(this.glowMesh, this.coreMesh);

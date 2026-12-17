@@ -1,29 +1,28 @@
-# My Journey Through 2026 — a procedural cinematic flight film
+# My Travel Story 2025–2026: a procedural cinematic Instagram Reel
 
-A 2 min 57 s, **4K UHD (3840×2160) 30 fps** cinematic travel film of the 2026 flight itinerary,
-generated **entirely from code**. There are no photographs, stock footage, downloaded videos, samples or recordings.
+An 86-second **vertical 9:16 (1080×1920) 30 fps** cinematic Instagram Reel of the 2026 flights, generated
+**entirely from code**. There are no photographs, stock footage, downloaded videos, samples or recordings.
 Every pixel is rendered by custom WebGL shaders, and every sound is synthesized from oscillators and noise.
 
 | | |
 |---|---|
-| Final film | `output/my-journey-2026-4k.mp4` (H.264 High, 3840×2160, 30 fps, AAC 320k) |
-| Web/phone copy | `output/my-journey-2026-1080p.mp4` |
-| Length | 176.6 s, 5,298 frames |
+| Reel | `output/MY_TRAVEL_STORY_2025_2026.mp4` (H.264 High, 1080×1920, 30 fps, AAC 256k, −14 LUFS) |
+| Length | 86.2 s, 2,586 frames (rendered at 1440×2560 and downscaled with Lanczos for clean edges) |
 
-## Story structure
+## Story structure (chronological)
 
 | Chapter | Flights | Scenes |
 |---|---|---|
-| Opening | — | Sunrise over Earth's limb · *MY JOURNEY THROUGH 2026* |
-| 1 · Mumbai · Manchester | BOM→MAN 11 Jun 2025 · MAN→AGP 16 May · AGP→MAN 20 May | Globe route · golden-hour landing at MAN · takeoff · cruise · Málaga sunset landing · return arc |
-| 2 · Istanbul | MAN→IST 12 Jun · IST→MAN 17 Jun | Chase-cam takeoff · golden cruise · landing beside the Bosphorus with a suspension bridge, domes and minarets |
-| 3 · Istanbul · Autumn | MAN→IST 29 Sep · IST→MAN 4 Oct | Dusk head-on takeoff · sunset curvature shot · night arrival over the lit city |
-| 4 · Tirana | MAN→TIA 10 Oct · TIA→MAN 14 Oct | Aerial drone takeoff · overhead cruise · colourful Balkan blocks, pyramid landmark, mountains |
-| 5 · Reykjavík | MAN→KEF 16 Oct · KEF→MAN 18 Oct | Night takeoff · cruise beneath the aurora · aurora landing with Nordic houses, a basalt-step church, mountains and a glacier |
-| 6 · The Final Journey | GLA→LHR→BOM 17 Dec | Crane shot over the Scottish highlands · futuristic Heathrow night landing · chase over the night-time Earth · night-to-dawn cruise · Mumbai sunrise landing · *THE FINAL DESTINATION / MUMBAI — INDIA* · recap of all routes · *2026 — A YEAR OF JOURNEYS* · fade to black |
+| Opening | — | Sunrise over Earth's limb · *MY TRAVEL STORY · 2025 — 2026* |
+| 1 · Málaga | MAN→AGP 16 May 2026 · AGP→MAN 20 May 2026 | Globe route · Manchester takeoff · Málaga sunset landing · return arc |
+| 2 · Istanbul | MAN→IST 12 Jun 2026 · IST→MAN 17 Jun 2026 | Low globe pass · golden landing beside the Bosphorus, bridge, domes and minarets · return arc |
+| 3 · Istanbul · Autumn | MAN→IST 29 Sep 2026 · IST→MAN 4 Oct 2026 | Sunset cruise above the clouds · night arrival over the lit city · return arc |
+| 4 · Tirana | MAN→TIA 10 Oct 2026 · TIA→MAN 14 Oct 2026 | Globe route · afternoon landing among colourful Balkan blocks and mountains · return arc |
+| 5 · Reykjavík | MAN→KEF 16 Oct 2026 · KEF→MAN 18 Oct 2026 | Cruise beneath the aurora · aurora landing with Nordic houses, basalt-step church, mountains and glacier · return arc |
+| 6 · Glasgow · Mumbai | GLA→LHR→BOM 17 Dec 2026 | Scotland from above · Glasgow highland takeoff · futuristic Heathrow night landing (connecting) · chase over the night-time Earth · Mumbai sunrise landing · *RETURNING HOME · MUMBAI — INDIA* · all routes · *JUNE 2025 — The journey began · 2026 — Countless destinations, unforgettable memories · And the adventure continues...* |
 
-Every journey shows the **departure city, departure code, destination city, destination code and flight date**.
-On-screen times, routes and audio cues all come from one shot list, `src/timeline.js`.
+Every flight shows the **departure city and code, destination city and code, and the flight date**.
+All typography stays inside Instagram's safe zones. On-screen times, routes and audio cues all come from one shot list, `src/timeline.js`.
 
 ## How it works
 
@@ -56,9 +55,9 @@ Blender was not available, so all geometry is generated in JavaScript.
 
 ### Soundtrack (all synthesized)
 Detuned-saw string ensemble, a partial-synthesis piano, bells, sub-bass drone, booms and timpani, in D major / B minor with a
-build into the finale. The sound design includes turbofan roar, fan whine with Doppler, lift-off whooshes, tyre chirps, reverse
+build towards Mumbai. The sound design includes turbofan roar, fan whine with Doppler, lift-off whooshes, tyre chirps, reverse
 thrust, cabin drone, an original three-tone "announcement" chime, transition whooshes and a sea ambience for Mumbai. A synthetic
-convolution reverb and ducking are used, and the master sits at ≈ −16 LUFS with a true peak of −1 dBTP.
+convolution reverb and ducking are used, and the encode normalises the master to −14 LUFS (Instagram's loudness) with a −1.5 dBTP ceiling.
 
 ## Rebuild from scratch
 
@@ -67,8 +66,9 @@ Requirements: Node 18+, Python 3 with numpy and scipy, FFmpeg, Playwright with C
 ```bash
 npm install
 pip install numpy scipy
-bash scripts/render_all.sh          # build → render 5,298 4K frames (resumable) → synth audio → encode
+bash scripts/render_all.sh          # build → render 2,586 frames at 1440×2560 (resumable) → synth audio → encode
 ```
 
-Quick preview stills: `node scripts/render.mjs --w 960 --h 540 --out /tmp/prev --frames 300,900,4900 --force`.
-On a 4-core CPU with software WebGL, a full 4K render takes about 1–1.5 h.
+Quick preview stills: `node scripts/render.mjs --w 540 --h 960 --out /tmp/prev --frames 300,900,2400 --force`.
+On a 4-core CPU with software WebGL, the full render takes about 15 minutes. Passing a landscape `--w/--h` still works for the camera,
+but the typography is laid out for 9:16.

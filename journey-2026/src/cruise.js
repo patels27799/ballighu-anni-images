@@ -85,6 +85,6 @@ export class Cruise {
   place(cam, x) {
     // background camera mirrors the foreground camera orientation, flying forward along +X
     this.camera.position.set(x, ALT - PLANET_R, 0).add(cam.position.clone().multiplyScalar(0.001));
-    this.camera.quaternion.copy(cam.quaternion); this.camera.fov = cam.fov; this.camera.aspect = cam.aspect; this.camera.updateProjectionMatrix();
+    this.camera.quaternion.copy(cam.quaternion); this.camera.fov = cam.fov; this.camera.zoom = cam.zoom; this.camera.aspect = cam.aspect; this.camera.updateProjectionMatrix();
   }
 }

@@ -11,9 +11,9 @@ import { E, ease, remap, clamp, lerp, smooth } from './util.js';
 import { SHOTS } from './timeline.js';
 
 const D2R = Math.PI / 180;
-const COUNTRY = { BHX: 'ENGLAND', MAN: 'ENGLAND', AGP: 'SPAIN', IST: 'TÜRKIYE', TIA: 'ALBANIA', KEF: 'ICELAND', GLA: 'SCOTLAND', LHR: 'ENGLAND', BOM: 'INDIA' };
-const CITY_UP = { BHX: 'BIRMINGHAM', MAN: 'MANCHESTER', AGP: 'MÁLAGA', IST: 'ISTANBUL', TIA: 'TIRANA', KEF: 'REYKJAVÍK', GLA: 'GLASGOW', LHR: 'LONDON HEATHROW', BOM: 'MUMBAI' };
-const ALL_ROUTES = [['BOM', 'MAN'], ['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
+const COUNTRY = { MAN: 'ENGLAND', AGP: 'SPAIN', IST: 'TÜRKIYE', TIA: 'ALBANIA', KEF: 'ICELAND', GLA: 'SCOTLAND', LHR: 'ENGLAND', BOM: 'INDIA' };
+const CITY_UP = { MAN: 'MANCHESTER', AGP: 'MÁLAGA', IST: 'ISTANBUL', TIA: 'TIRANA', KEF: 'REYKJAVÍK', GLA: 'GLASGOW', LHR: 'LONDON HEATHROW', BOM: 'MUMBAI' };
+const ALL_ROUTES = [['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
 
 function heading(from, to) {
   const { up, east, north } = frameAt(from);
@@ -74,7 +74,7 @@ const PLANS = {
   },
   takeoff: {
     side: (D) => {
-      const c = { x0: -330, v0: 60, a: 3.2, tr: 2.7, tl: 3.3 };
+      const c = { x0: -280, v0: 60, a: 3.2, tr: 1.9, tl: 2.5 };
       return { fwd: new THREE.Vector3(-0.15, 0, -1).normalize(), ac: (t) => takeoffState(t, c),
         pos: (t) => new THREE.Vector3(40 + t * 6, 1.3, 105), look: (t, s) => new THREE.Vector3(s.x * 0.9 + 4, s.y * 0.85 + 3, -10), fov: () => 31 };
     },
@@ -94,7 +94,7 @@ const PLANS = {
         pos: (t, s) => new THREE.Vector3(-760 + t * 74, 110 - t * 4, 190), look: (t, s) => new THREE.Vector3(s.x + 20, s.y, 0), fov: () => 42 };
     },
     crane: (D) => {
-      const c = { x0: -1250, v0: 50, a: 3.2, tr: 4.5, tl: 5.1 };
+      const c = { x0: -1150, v0: 50, a: 3.2, tr: 3.0, tl: 3.6 };
       return { fwd: new THREE.Vector3(0.25, 0, -1).normalize(), ac: (t) => takeoffState(t, c),
         pos: (t) => { const k = E('power2.inOut', t, 0, D * 0.8); return new THREE.Vector3(lerp(-1500, -700, k), lerp(420, 26, k), lerp(1100, 220, k)); },
         look: (t, s) => { const k = E('power2.inOut', t, 0.5, D * 0.75); return new THREE.Vector3(lerp(-200, s.x + 20, k), lerp(60, s.y + 2, k), lerp(-2600, 0, k)); },
@@ -106,7 +106,9 @@ const PLANS = {
 export class Director {
   constructor(renderer, W, H) {
     this.r = renderer; this.W = W; this.H = H; this.aspect = W / H; this.px = H / 2160;
-    this.cam = new THREE.PerspectiveCamera(35, this.aspect, 0.0005, 100);
+    // Portrait: widen the vertical field so the frame keeps ~1.2x the landscape framing's height across its width.
+    this.zoom = this.aspect < 1 ? this.aspect / 1.2 : 1; this.LW = this.aspect < 1 ? 1080 : 3840; this.LH = this.aspect < 1 ? 1920 : 2160;
+    this.cam = new THREE.PerspectiveCamera(35, this.aspect, 0.0005, 100); this.cam.zoom = this.zoom;
     this.worlds = {};
     // flight context for each shot (most recent globe shot)
     let ctx = null;
@@ -130,7 +132,7 @@ export class Director {
     this.fg = new THREE.Scene();
     this.fgSun = new THREE.DirectionalLight('#fff', 2); this.fgHemi = new THREE.HemisphereLight('#9ab', '#334', 0.6);
     this.fg.add(this.fgSun, this.fgHemi, this.cruise.contrail);
-    this.fgCam = new THREE.PerspectiveCamera(40, this.aspect, 0.5, 5000);
+    this.fgCam = new THREE.PerspectiveCamera(40, this.aspect, 0.5, 5000); this.fgCam.zoom = this.zoom;
     this.cruiseEnv = {}; this.pm = pm;
     // hero aircraft
     this.hero = buildAircraft({ envMap: this.studio });
@@ -138,10 +140,10 @@ export class Director {
     this.smoke = [];
     const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
     for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#b8b8b8', transparent: true, depthWrite: false })); this.smoke.push(s); }
-    this.airCam = new THREE.PerspectiveCamera(35, this.aspect, 1.0, 80000);
+    this.airCam = new THREE.PerspectiveCamera(35, this.aspect, 1.0, 80000); this.airCam.zoom = this.zoom;
   }
   world(env) {
-    if (!this.worlds[env]) { this.worlds[env] = new World(env, this.r); this.worlds[env].setPixelScale(this.H * 0.9); }
+    if (!this.worlds[env]) { this.worlds[env] = new World(env, this.r); this.worlds[env].setPixelScale(this.H * 0.9 * this.zoom); }
     return this.worlds[env];
   }
   route(from, to, ret) {
@@ -173,14 +175,16 @@ export class Director {
     G.earth.cloudMat.uniforms.time.value = T; G.earth.cloudMat.uniforms.amount.value = cloud * (window.DBG_NOCLOUD ? 0 : 1); G.earth.earthMat.uniforms.nightBoost.value = night;
     G.stars.material.uniforms.scale.value = this.px * 1.6;
     G.stars.position.copy(cam.position);
-    cam.aspect = this.aspect; cam.near = 0.0005; cam.far = 1000; cam.updateProjectionMatrix();
+    cam.aspect = this.aspect; cam.near = 0.0005; cam.far = 1000;
+    if (this.shiftY && this.aspect < 1) cam.setViewOffset(this.W, this.H, 0, this.shiftY * this.H, this.W, this.H); else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
     this.r.render(G.scene, cam);
   }
   projectLabel(v) {
     const p = v.clone().project(this.cam);
     const camDir = this.cam.position.clone().sub(v).normalize();
     const visible = camDir.dot(v.clone().normalize()) > 0.05 && p.z < 1;
-    return { x: (p.x * 0.5 + 0.5) * 3840, y: (-p.y * 0.5 + 0.5) * 2160, visible };
+    return { x: (p.x * 0.5 + 0.5) * this.LW, y: (-p.y * 0.5 + 0.5) * this.LH, visible };
   }
   placeGlobePlane(route, pr, scaleK = 0.05) {
     const G = this.globe, f = route.frame(pr);
@@ -213,7 +217,7 @@ export class Director {
     const a = ll2v(AIRPORTS[P.from].lat, AIRPORTS[P.from].lon, 1), b = ll2v(AIRPORTS[P.to].lat, AIRPORTS[P.to].lon, 1);
     const ang = angleBetween(a, b), hd = heading(a, b);
     const route = this.route(P.from, P.to, P.ret);
-    const chapterDelay = P.chapter ? 1.0 : 0;
+    const chapterDelay = P.chapter ? 0.6 : 0;
     const r0 = 0.24 * D + chapterDelay * 0.5, r1 = 0.86 * D;
     const pr = ease(P.longhaul ? 'sine.inOut' : 'power1.inOut', remap(lt, r0, r1));
     const pin = ease('power2.inOut', remap(lt, 0, 0.42 * D));
@@ -246,7 +250,7 @@ export class Director {
         const inK = ease('power2.out', remap(lt, 0, 2.4));
         // chase camera behind and above the aircraft
         const side = f.fwd.clone().cross(f.up).normalize();
-        const dd = lerp(0.35, 0.075, inK);
+        const dd = lerp(0.35, 0.11, inK);
         const chasePos = f.p.clone().addScaledVector(f.fwd, -dd * 0.9).addScaledVector(f.up, dd * 0.42).addScaledVector(side, dd * 0.25);
         const chaseLook = f.p.clone().addScaledVector(f.fwd, dd * 0.5).addScaledVector(f.up, -dd * 0.3);
         // wide reveal of the whole arc at the end
@@ -259,14 +263,14 @@ export class Director {
     }
     const sun = P.longhaul ? (() => { const fr = frameAt(b); return fr.east.clone().multiplyScalar(1).addScaledVector(fr.up, -0.12 + 0.18 * remap(lt, 0, D)).normalize(); })() : sunFor(sunMode, mid);
     // route + markers
-    route.set(pr, 0, 1);
-    if (P.longhaul) { const bk = ease('power2.inOut', remap(lt, 0.7 * D, D)); route.glowMesh.material.uniforms.fade.value = 0.08 + 0.92 * bk; route.coreMesh.material.uniforms.fade.value = 0.35 + 0.65 * bk; }
+    route.set(pr, P.longhaul ? (1 - ease('power2.inOut', remap(lt, 0.7 * D, D))) * Math.max(0, pr - 0.07) : 0, 1);
+    if (P.longhaul) { const bk = ease('power2.inOut', remap(lt, 0.7 * D, D)); route.glowMesh.material.uniforms.fade.value = 0.04 + 0.96 * bk; route.coreMesh.material.uniforms.fade.value = 0.3 + 0.7 * bk; }
     const tNow = T;
     const kDep = E('power2.out', lt, 0.1 * D, 0.32 * D), kArr = E('back.out(2)', lt, r1 - 0.25, r1 + 0.35);
     const mscale = clamp(this.cam.position.length() - 1, 0.04, 0.32) * 1.9;
     G.markers[P.from].set(kDep, tNow, mscale); G.markers[P.to].set(kArr, tNow, mscale);
     if (pr > 0.002 && pr < 0.998) this.placeGlobePlane(route, pr, P.longhaul ? 0.06 : 0.075);
-    this.globePass(sun, T, { cloud: P.longhaul ? 0.4 : sunMode === 'day' ? 0.5 : 0.3 });
+    this.shiftY = 0.11; this.globePass(sun, T, { cloud: P.longhaul ? 0.4 : sunMode === 'day' ? 0.5 : 0.3 }); this.shiftY = 0;
     G.labels = [
       { code: P.from, k: kDep, ...this.projectLabel(G.markers[P.from].pos) },
       { code: P.to, k: kArr, ...this.projectLabel(G.markers[P.to].pos) },
@@ -282,11 +286,11 @@ export class Director {
     const focus = ll2v(lerp(50, 43, k), lerp(8, 24, k), 1);
     camAt(cam, focus, lerp(1.0, 2.4, k), lerp(0.45, 0.12, k), lerp(0.25, 0.05, k), 0.22);
     ALL_ROUTES.forEach(([f, t], i) => {
-      const ret = i === 2 || i === 4 || i === 6 || i === 8; const r = this.route(f, t, ret);
+      const ret = i % 2 === 1 && i < 8; const r = this.route(f, t, ret);
       const p = ease('power2.inOut', remap(lt, 0.15 + i * 0.16, 1.2 + i * 0.16));
       r.set(p, 0, 1);
     });
-    Object.keys(AIRPORTS).filter((c) => c !== 'BHX').forEach((c, i) => G.markers[c].set(E('power2.out', lt, 0.2 + i * 0.12, 0.8 + i * 0.12), T, clamp(cam.position.length() - 1, 0.1, 0.4) * 1.6));
+    Object.keys(AIRPORTS).forEach((c, i) => G.markers[c].set(E('power2.out', lt, 0.2 + i * 0.12, 0.8 + i * 0.12), T, clamp(cam.position.length() - 1, 0.1, 0.4) * 1.6));
     const sun = sunFor('dusk', ll2v(45, 20, 1));
     this.globePass(sun, T, { cloud: 0.6 });
     return { exposure: 1.05, bloomK: 0.85 };
@@ -399,109 +403,119 @@ export class Director {
     return { exposure: r.preset.exposure * (tod === 'night' ? 1.1 : 1) * (P.cam === 'top' ? 0.68 : 1), bloomK: 0.7, warm: ['golden', 'sunset'].includes(P.tod) || bk > 0.5 ? 0.35 : 0 };
   }
 
-  // ---------------- typography ----------------
+  // ---------------- typography (1080x1920 logical space, Instagram safe zones) ----------------
   overlay(g, shot, lt, wgt) {
-    const P = shot.params, D = shot.dur;
+    const P = shot.params, D = shot.dur, CX = 540;
     g.save(); g.globalAlpha = 1;
     const A = (x) => x * wgt;
     if (shot.type === 'opening') {
-      const a1 = O.fadeIO(lt, 1.0, D - 0.4, 1.6, 1.2), a2 = O.fadeIO(lt, 3.0, D - 0.4, 1.4, 1.2);
-      const spread = lerp(34, 58, ease('power1.out', remap(lt, 0.8, D)));
-      O.txt(g, 'MY JOURNEY THROUGH 2026', 1920, 1010, { fam: O.SERIF, size: 172, weight: 500, ls: spread * 0.75, align: 'center', a: A(a1), grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.35)', blur: (1 - ease('power2.out', remap(lt, 1, 2.6))) * 14 });
-      const lw = 900 * ease('power3.inOut', remap(lt, 2.2, 3.6));
-      O.line(g, 1920 - lw, 1105, 1920 + lw, 1105, { a: A(a1) * 0.8, w: 2.5 });
-      O.txt(g, 'One Year.  Multiple Destinations.  Endless Memories.', 1920, 1215, { fam: O.SERIF, style: 'italic', size: 80, weight: 400, ls: 4, color: O.SILVER, align: 'center', a: A(a2) });
+      const a1 = O.fadeIO(lt, 0.4, D + 1, 1.2, 0.8), a2 = O.fadeIO(lt, 1.3, D + 1, 1.0, 0.8);
+      const bl = (1 - ease('power2.out', remap(lt, 0.4, 1.8))) * 10;
+      O.titleShade(g, CX, 900, A(a1) * 0.7, 1.1, 0.8);
+      O.txt(g, 'MY TRAVEL', CX, 800, { fam: O.SERIF, size: 132, weight: 500, ls: lerp(14, 26, lt / D), align: 'center', a: A(a1), grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.35)', blur: bl });
+      O.txt(g, 'STORY', CX, 940, { fam: O.SERIF, size: 132, weight: 500, ls: lerp(14, 26, lt / D), align: 'center', a: A(a1), grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.35)', blur: bl });
+      const lw = 260 * ease('power3.inOut', remap(lt, 0.9, 2.0));
+      O.line(g, CX - lw, 1000, CX + lw, 1000, { a: A(a1) * 0.8, w: 2 });
+      O.txt(g, '2025  —  2026', CX, 1075, { size: 40, weight: 500, ls: 22, color: O.WHITE, align: 'center', a: A(a2) });
+      O.txt(g, 'Multiple Destinations.  Endless Memories.', CX, 1150, { fam: O.SERIF, style: 'italic', size: 44, weight: 400, ls: 1, color: O.SILVER, align: 'center', a: A(a2) });
     }
     if (shot.type === 'globe') {
-      const G = this.globe; const chap = !!P.chapter;
+      const chap = !!P.chapter;
       if (chap) {
-        const ac = O.fadeIO(lt, 0.25, 2.55, 0.7, 0.6); O.titleShade(g, 1920, 1080, A(ac) * 0.6);
-        O.txt(g, P.chapter, 1920, 960, { size: 46, weight: 500, ls: 30, color: O.GOLD, align: 'center', a: A(ac) });
-        const lw = 160 * ease('power2.out', remap(lt, 0.4, 1.2));
-        O.line(g, 1920 - lw, 1000, 1920 + lw, 1000, { a: A(ac) * 0.8, w: 2 });
-        O.txt(g, P.chapterTitle, 1920, 1170, { fam: O.SERIF, size: 210, weight: 400, ls: lerp(6, 16, lt / 3), color: O.WHITE, align: 'center', a: A(ac), grad: O.SILVER_GRAD, dy: (1 - ease('power2.out', remap(lt, 0.25, 1.2))) * 30 });
+        const ac = O.fadeIO(lt, 0.15, 1.85, 0.5, 0.45); O.titleShade(g, CX, 860, A(ac) * 0.75, 1.1, 0.7);
+        O.txt(g, P.chapter, CX, 770, { size: 30, weight: 500, ls: 18, color: O.GOLD, align: 'center', a: A(ac) });
+        const lw = 110 * ease('power2.out', remap(lt, 0.25, 0.9));
+        O.line(g, CX - lw, 800, CX + lw, 800, { a: A(ac) * 0.8, w: 2 });
+        const opt = O.fit(g, P.chapterTitle, { fam: O.SERIF, size: 118, weight: 400, ls: lerp(4, 10, lt / 2) }, 940);
+        O.txt(g, P.chapterTitle, CX, 930, { ...opt, align: 'center', a: A(ac), grad: O.SILVER_GRAD, dy: (1 - ease('power2.out', remap(lt, 0.15, 0.9))) * 20 });
       }
       // marker labels
-      (G.labels || []).forEach((L) => {}); // labels are drawn from cached projections below
       (shot._labels || []).forEach((L) => {
         if (!L.visible || L.k <= 0.01) return;
-        const a = A(clamp(L.k)) * (1 - clamp((L.y - 1380) / 120)) * (chap ? clamp((lt - 2.2) / 0.5) : 1);
-        O.line(g, L.x + 18, L.y - 18, L.x + 70, L.y - 70, { color: O.SILVER, w: 2, a: a * 0.7 });
-        O.txt(g, L.code, L.x + 82, L.y - 70, { size: 50, weight: 600, ls: 8, color: O.WHITE, a, glow: 'rgba(0,0,0,0.6)' });
-        O.txt(g, AIRPORTS[L.code].city, L.x + 82, L.y - 20, { fam: O.SERIF, style: 'italic', size: 46, weight: 500, color: O.GOLD, a });
+        const a = A(clamp(L.k)) * (1 - clamp((L.y - 1060) / 100)) * (1 - clamp((260 - L.y) / 80)) * (chap ? clamp((lt - 1.6) / 0.4) : 1);
+        const left = L.x > 700, sx = left ? -1 : 1, al = left ? 'right' : 'left';
+        O.line(g, L.x + 12 * sx, L.y - 12, L.x + 44 * sx, L.y - 44, { color: O.SILVER, w: 1.5, a: a * 0.7 });
+        O.txt(g, L.code, L.x + 52 * sx, L.y - 46, { size: 32, weight: 600, ls: 5, color: O.WHITE, align: al, a, glow: 'rgba(0,0,0,0.6)' });
+        O.txt(g, AIRPORTS[L.code].city, L.x + 52 * sx, L.y - 12, { fam: O.SERIF, style: 'italic', size: 30, weight: 500, color: O.GOLD, align: al, a });
       });
-      // lower-third flight card
-      const t0 = chap ? 2.5 : 0.35, t1 = D - 0.15;
-      const base = O.fadeIO(lt, t0, t1, 0.6, 0.5);
+      // flight card
+      const t0 = chap ? 1.6 : 0.3, t1 = D - 0.1;
+      const base = O.fadeIO(lt, t0, t1, 0.5, 0.45);
       if (base > 0) {
-        const st = (i) => ease('power3.out', remap(lt, t0 + i * 0.12, t0 + i * 0.12 + 0.8));
-        O.bottomShade(g, A(base) * 0.9);
-        const x0 = 230, yl = 1640, yc = 1790, yk = 1885;
+        const st = (i) => ease('power3.out', remap(lt, t0 + i * 0.1, t0 + i * 0.1 + 0.7));
+        O.bottomShade(g, A(base), 1000, 1920);
+        const xl = 80, xr = 1000, yl = 1210, yc = 1285, yk = 1345;
         const dep = AIRPORTS[P.from], arr = AIRPORTS[P.to];
-        const cityOpt = { fam: O.SERIF, size: 128, weight: 500, ls: 2 };
-        const wDep = O.measure(g, dep.city, cityOpt);
-        const lx0 = x0 + wDep + 70, lx1 = lx0 + 520;
-        const x1 = lx1 + 70;
-        if (P.ret) O.txt(g, 'RETURN FLIGHT', x0, yl - 80, { size: 30, weight: 500, ls: 14, color: O.GOLD, a: A(base * st(0)) * 0.9 });
-        O.txt(g, 'DEPARTURE', x0, yl, { size: 32, weight: 500, ls: 14, color: O.GOLD, a: A(base * st(0)) });
-        O.txt(g, dep.city, x0, yc, { ...cityOpt, color: O.WHITE, a: A(base * st(1)), dy: (1 - st(1)) * 26 });
-        O.txt(g, dep.code, x0, yk, { size: 60, weight: 600, ls: 16, color: O.SILVER, a: A(base * st(2)) });
+        const depC = dep.code === 'LHR' ? 'London' : dep.city, arrC = arr.code === 'LHR' ? 'London' : arr.city;
+        const cityOpt = { fam: O.SERIF, size: 70, weight: 500, ls: 1 };
+        if (P.ret) O.txt(g, 'RETURN FLIGHT', CX, yl - 62, { size: 22, weight: 500, ls: 12, color: O.GOLD, align: 'center', a: A(base * st(0)) * 0.9 });
+        O.txt(g, 'DEPARTURE', xl, yl, { size: 22, weight: 500, ls: 9, color: O.GOLD, a: A(base * st(0)) });
+        O.txt(g, depC, xl, yc, { ...O.fit(g, depC, cityOpt, 430), color: O.WHITE, a: A(base * st(1)), dy: (1 - st(1)) * 18 });
+        const wk = O.txt(g, dep.code, xl, yk, { size: 38, weight: 600, ls: 10, color: O.SILVER, a: A(base * st(2)) });
+        O.txt(g, 'DESTINATION', xr, yl, { size: 22, weight: 500, ls: 9, color: O.GOLD, align: 'right', a: A(base * st(1)) });
+        O.txt(g, arrC, xr, yc, { ...O.fit(g, arrC, cityOpt, 430), color: O.WHITE, align: 'right', a: A(base * st(2)), dy: (1 - st(2)) * 18 });
+        const wk2 = O.measure(g, arr.code, { size: 38, weight: 600, ls: 10 });
+        O.txt(g, arr.code, xr, yk, { size: 38, weight: 600, ls: 10, color: O.SILVER, align: 'right', a: A(base * st(3)) });
         // route line with travelling plane glyph synced to the globe
-        const pr = shot._pr ?? 0; const lk = st(2);
-        O.line(g, lx0, yc - 40, lx0 + (lx1 - lx0) * lk, yc - 40, { color: 'rgba(201,209,220,0.45)', w: 2, a: A(base) });
-        O.line(g, lx0, yc - 40, lx0 + (lx1 - lx0) * Math.min(lk, pr), yc - 40, { color: O.GOLD, w: 3, a: A(base) });
-        O.planeGlyph(g, lx0 + (lx1 - lx0) * pr, yc - 40, 54, { color: O.WHITE, a: A(base * lk) });
-        O.txt(g, 'DESTINATION', x1, yl, { size: 32, weight: 500, ls: 14, color: O.GOLD, a: A(base * st(1)) });
-        O.txt(g, arr.city, x1, yc, { ...cityOpt, color: O.WHITE, a: A(base * st(2)), dy: (1 - st(2)) * 26 });
-        O.txt(g, arr.code, x1, yk, { size: 60, weight: 600, ls: 16, color: O.SILVER, a: A(base * st(3)) });
-        // flight date (right aligned)
-        O.txt(g, 'FLIGHT DATE', 3610, yl, { size: 32, weight: 500, ls: 14, color: O.GOLD, align: 'right', a: A(base * st(3)) });
-        O.txt(g, P.date, 3610, yc, { fam: O.SERIF, size: 104, weight: 500, ls: 8, color: O.WHITE, align: 'right', a: A(base * st(4)), dy: (1 - st(4)) * 26 });
-        O.line(g, 3610 - 360 * st(4), yk - 18, 3610, yk - 18, { a: A(base) * 0.8, w: 2.5 });
+        const pr = shot._pr ?? 0, lk = st(2), lx0 = xl + wk + 30, lx1 = xr - wk2 - 40, ly = yk - 13;
+        O.line(g, lx0, ly, lx0 + (lx1 - lx0) * lk, ly, { color: 'rgba(201,209,220,0.45)', w: 1.5, a: A(base) });
+        O.line(g, lx0, ly, lx0 + (lx1 - lx0) * Math.min(lk, pr), ly, { color: O.GOLD, w: 2.5, a: A(base) });
+        O.planeGlyph(g, lx0 + (lx1 - lx0) * pr, ly, 34, { color: O.WHITE, a: A(base * lk) });
+        // flight date
+        O.line(g, CX - 150 * st(3), 1405, CX + 150 * st(3), 1405, { a: A(base) * 0.6, w: 1.5 });
+        O.txt(g, 'FLIGHT DATE', CX, 1455, { size: 22, weight: 500, ls: 10, color: O.GOLD, align: 'center', a: A(base * st(3)) });
+        O.txt(g, P.date, CX, 1525, { fam: O.SERIF, size: 60, weight: 500, ls: 6, color: O.WHITE, align: 'center', a: A(base * st(4)), dy: (1 - st(4)) * 16 });
       }
     }
     if (shot.type === 'airport' || shot.type === 'cruise') {
       const F = shot.flight;
+      const a = A(O.fadeIO(lt, 0.35, D - 0.2, 0.6, 0.45)) * 0.92;
+      O.topShade(g, a * 0.8, 420);
       if (F) {
-        const a = A(O.fadeIO(lt, 0.4, D - 0.2, 0.7, 0.5)) * 0.9;
-        const w1 = O.txt(g, F.from, 230, 250, { size: 44, weight: 600, ls: 12, color: O.WHITE, a });
-        O.planeGlyph(g, 230 + w1 + 60, 236, 40, { color: O.GOLD, a });
-        const w2 = O.txt(g, F.to, 230 + w1 + 120, 250, { size: 44, weight: 600, ls: 12, color: O.WHITE, a });
-        O.txt(g, F.date, 230, 318, { size: 32, weight: 400, ls: 12, color: O.GOLD, a });
+        const w1 = O.txt(g, F.from, 80, 250, { size: 32, weight: 600, ls: 8, color: O.WHITE, a });
+        O.planeGlyph(g, 80 + w1 + 40, 239, 30, { color: O.GOLD, a });
+        O.txt(g, F.to, 80 + w1 + 82, 250, { size: 32, weight: 600, ls: 8, color: O.WHITE, a });
+        O.txt(g, F.date, 80, 296, { size: 22, weight: 400, ls: 8, color: O.GOLD, a });
       }
-      if (shot.type === 'cruise') {
-        const a = A(O.fadeIO(lt, 0.9, D - 0.2, 0.8, 0.5)) * 0.85;
-        O.txt(g, 'CRUISING ALTITUDE  ·  38,000 FT', 3610, 250, { size: 34, weight: 400, ls: 12, color: O.SILVER, align: 'right', a });
-      }
+      if (shot.type === 'cruise') O.txt(g, 'CRUISING ALTITUDE  ·  38,000 FT', 80, 336, { size: 20, weight: 400, ls: 7, color: O.SILVER, a: a * 0.9 });
       const code = P.arrival || P.departure;
       if (code) {
         const ap = AIRPORTS[code];
-        const tIn = P.departure ? 0.6 : D * 0.42, a = A(O.fadeIO(lt, tIn, D - 0.1, 0.8, 0.6));
-        const st = (i) => ease('power3.out', remap(lt, tIn + i * 0.15, tIn + i * 0.15 + 1.0));
+        const tIn = P.departure ? 0.6 : D * 0.45, b = A(O.fadeIO(lt, tIn, D - 0.1, 0.7, 0.5));
+        const st = (i) => ease('power3.out', remap(lt, tIn + i * 0.12, tIn + i * 0.12 + 0.9));
         const label = P.connecting ? 'CONNECTING  ·  ARRIVAL' : P.departure ? 'DEPARTURE' : 'ARRIVAL';
-        O.bottomShade(g, a * 0.85);
-        O.txt(g, label, 230, 1660, { size: 34, weight: 500, ls: 18, color: O.GOLD, a: a * st(0) });
-        O.txt(g, CITY_UP[code], 222, 1830, { fam: O.SERIF, size: 168, weight: 500, ls: lerp(10, 22, remap(lt, tIn, D)), a: a * st(1), grad: O.SILVER_GRAD, dy: (1 - st(1)) * 30 });
-        O.txt(g, `${code}   ·   ${COUNTRY[code]}`, 230, 1930, { size: 50, weight: 500, ls: 16, color: O.SILVER, a: a * st(2) });
-        if (P.connecting) O.txt(g, 'NEXT  ·  LHR → BOM  MUMBAI', 3610, 1930, { size: 40, weight: 500, ls: 12, color: O.GOLD, align: 'right', a: a * st(3) });
+        O.bottomShade(g, b, 1020, 1920);
+        O.txt(g, label, CX, 1240, { size: 24, weight: 500, ls: 13, color: O.GOLD, align: 'center', a: b * st(0) });
+        const name = CITY_UP[code];
+        const opt = O.fit(g, name, { fam: O.SERIF, size: 112, weight: 500, ls: lerp(6, 14, remap(lt, tIn, D)) }, 960);
+        O.txt(g, name, CX, 1360, { ...opt, align: 'center', a: b * st(1), grad: O.SILVER_GRAD, dy: (1 - st(1)) * 20 });
+        O.txt(g, `${code}   ·   ${COUNTRY[code]}`, CX, 1430, { size: 30, weight: 500, ls: 10, color: O.SILVER, align: 'center', a: b * st(2) });
+        if (P.connecting) O.txt(g, 'NEXT  ·  LHR → BOM  ·  MUMBAI', CX, 1500, { size: 24, weight: 500, ls: 8, color: O.GOLD, align: 'center', a: b * st(3) });
       }
     }
     if (shot.type === 'mumbai') {
-      const a1 = A(O.fadeIO(lt, 0.8, D + 1, 1.2, 0.8)), a2 = A(O.fadeIO(lt, 2.0, D + 1, 1.6, 0.8));
-      O.titleShade(g, 1920, 1080, Math.max(a1, a2)); O.titleShade(g, 1920, 1080, Math.max(a1, a2) * 0.6);
-      O.txt(g, 'THE FINAL DESTINATION', 1920, 900, { size: 62, weight: 500, ls: lerp(30, 44, lt / D), color: '#fff6e4', align: 'center', a: a1, glow: 'rgba(0,0,0,0.5)' });
-      const lw = 520 * ease('power3.inOut', remap(lt, 1.2, 2.6));
-      O.line(g, 1920 - lw, 960, 1920 + lw, 960, { a: a1 * 0.8, w: 2.5 });
-      O.txt(g, 'MUMBAI — INDIA', 1920, 1170, { fam: O.SERIF, size: 236, weight: 500, ls: lerp(14, 34, lt / D), align: 'center', a: a2, grad: [[0, '#f4e7cc'], [0.5, '#ffffff'], [1, '#f1dfb8']], glow: 'rgba(20,10,0,0.75)', blur: (1 - ease('power2.out', remap(lt, 2, 3.4))) * 16 });
-      O.txt(g, 'BOM  ·  CHHATRAPATI SHIVAJI MAHARAJ INTERNATIONAL', 1920, 1290, { size: 38, weight: 400, ls: 12, color: O.WHITE, align: 'center', a: a2 * 0.85 });
+      const a1 = A(O.fadeIO(lt, 0.5, D + 1, 1.0, 0.8)), a2 = A(O.fadeIO(lt, 1.3, D + 1, 1.2, 0.8));
+      O.titleShade(g, CX, 860, Math.max(a1, a2), 1.15, 0.75); O.titleShade(g, CX, 860, Math.max(a1, a2) * 0.6, 1.0, 0.6);
+      O.txt(g, 'RETURNING HOME', CX, 760, { size: 38, weight: 500, ls: lerp(16, 24, lt / D), color: '#fff6e4', align: 'center', a: a1, glow: 'rgba(0,0,0,0.5)' });
+      const lw = 220 * ease('power3.inOut', remap(lt, 0.8, 1.9));
+      O.line(g, CX - lw, 800, CX + lw, 800, { a: a1 * 0.8, w: 2 });
+      const bl = (1 - ease('power2.out', remap(lt, 1.3, 2.6))) * 10, grad = [[0, '#f4e7cc'], [0.5, '#ffffff'], [1, '#f1dfb8']];
+      O.txt(g, 'MUMBAI', CX, 935, { fam: O.SERIF, size: 164, weight: 500, ls: lerp(10, 22, lt / D), align: 'center', a: a2, grad, glow: 'rgba(20,10,0,0.75)', blur: bl });
+      O.txt(g, '—  INDIA  —', CX, 1015, { fam: O.SERIF, size: 58, weight: 500, ls: lerp(14, 22, lt / D), align: 'center', a: a2, grad, glow: 'rgba(20,10,0,0.75)', blur: bl });
+      O.txt(g, 'BOM  ·  CHHATRAPATI SHIVAJI MAHARAJ INTL', CX, 1080, { size: 20, weight: 400, ls: 5, color: O.WHITE, align: 'center', a: a2 * 0.85 });
     }
     if (shot.type === 'end') {
-      const a1 = A(O.fadeIO(lt, 2.2, D + 2, 1.8, 1)), a2 = A(O.fadeIO(lt, 3.6, D + 2, 1.4, 1));
-      O.titleShade(g, 1920, 400, a1 * 0.7);
-      O.txt(g, '2026 — A YEAR OF JOURNEYS', 1920, 440, { fam: O.SERIF, size: 200, weight: 500, ls: lerp(18, 34, lt / D), align: 'center', a: a1, grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.3)', blur: (1 - ease('power2.out', remap(lt, 2.2, 3.6))) * 14 });
-      const lw = 760 * ease('power3.inOut', remap(lt, 3, 4.4));
-      O.line(g, 1920 - lw, 520, 1920 + lw, 520, { a: a1 * 0.7, w: 2.5 });
-      O.txt(g, '13 FLIGHTS   ·   8 AIRPORTS   ·   6 COUNTRIES', 1920, 620, { size: 46, weight: 400, ls: 18, color: O.SILVER, align: 'center', a: a2 });
+      const a1 = A(O.fadeIO(lt, 0.9, D + 2, 1.2, 1)), a2 = A(O.fadeIO(lt, 2.4, D + 2, 1.2, 1)), a3 = A(O.fadeIO(lt, 4.0, D + 2, 1.3, 1));
+      O.titleShade(g, CX, 640, Math.max(a1, a2) * 0.8, 1.15, 0.85);
+      O.txt(g, 'JUNE 2025', CX, 420, { size: 34, weight: 600, ls: 18, color: O.GOLD, align: 'center', a: a1 });
+      O.txt(g, 'The journey began', CX, 495, { fam: O.SERIF, style: 'italic', size: 64, weight: 500, ls: 1, color: O.WHITE, align: 'center', a: a1, blur: (1 - ease('power2.out', remap(lt, 0.9, 2.0))) * 8 });
+      const lw = 90 * ease('power3.inOut', remap(lt, 1.8, 2.6));
+      O.line(g, CX - lw, 560, CX + lw, 560, { a: a1 * 0.7, w: 2 });
+      O.txt(g, '2026', CX, 680, { fam: O.SERIF, size: 120, weight: 500, ls: 14, align: 'center', a: a2, grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.3)', blur: (1 - ease('power2.out', remap(lt, 2.4, 3.4))) * 10 });
+      O.txt(g, 'COUNTLESS DESTINATIONS,', CX, 755, { size: 34, weight: 500, ls: 9, color: O.WHITE, align: 'center', a: a2 });
+      O.txt(g, 'UNFORGETTABLE MEMORIES', CX, 805, { size: 34, weight: 500, ls: 9, color: O.WHITE, align: 'center', a: a2 });
+      O.txt(g, 'AND THE ADVENTURE CONTINUES...', CX, 935, { fam: O.SERIF, style: 'italic', size: 54, weight: 500, ls: 3, align: 'center', a: a3, grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.35)', blur: (1 - ease('power2.out', remap(lt, 4.0, 5.0))) * 8 });
+      O.txt(g, '12 FLIGHTS   ·   8 AIRPORTS   ·   6 COUNTRIES', CX, 1005, { size: 20, weight: 400, ls: 8, color: O.SILVER, align: 'center', a: a3 * 0.85 });
     }
     g.restore();
   }
