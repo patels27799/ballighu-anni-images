@@ -8,3 +8,5 @@ audio/stems/
 audio/nasheed/*.wav
 __pycache__/
 *.pho
+output/MY_JOURNEY_WITH_NASHEED.mp4
+output/*_previous.mp4
