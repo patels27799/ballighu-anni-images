@@ -7,6 +7,7 @@ Every pixel is rendered by custom WebGL shaders, and every sound is synthesized 
 | | |
 |---|---|
 | Reel | `output/MY_TRAVEL_STORY_2025_2026.mp4` (H.264 High, 1080×1920, 30 fps, AAC 256k, −14 LUFS) |
+| Reel with nasheed | `output/MY_JOURNEY_WITH_NASHEED.mp4` (same video stream, original a-cappella Arabic nasheed) |
 | Length | 88.8 s, 2,664 frames (rendered at 1440×2560 and downscaled with Lanczos for clean edges) |
 
 ## Story structure (chronological)
@@ -59,6 +60,20 @@ Detuned-saw string ensemble, a partial-synthesis piano, bells, sub-bass drone, b
 build towards Mumbai. The sound design includes turbofan roar, fan whine with Doppler, lift-off whooshes, tyre chirps, reverse
 thrust, cabin drone, an original three-tone "announcement" chime, transition whooshes and a sea ambience for Mumbai. A synthetic
 convolution reverb and ducking are used, and the encode normalises the master to −14 LUFS (Instagram's loudness) with a −1.5 dBTP ceiling.
+
+### Nasheed version (vocals only)
+`audio/nasheed/nasheed.py` composes and sings an original Arabic nasheed, «رحلة الشكر» (The Journey of Gratitude). It uses the free MBROLA Arabic diphone
+voices: a lead voice, harmony voices in thirds, sixths and octaves, and wordless "mm-ooh/aah" choir pads, in maqam Nahawand on D. It has no instruments.
+Each lyric line is timed to its scene: the homecoming line «عُدْنَا إِلَى الدِّيَارْ» peaks at the Mumbai touchdown, and «وَالْحَمْدُ لِلّٰهْ» sits under
+the RETURNING HOME title. The film's engines, whooshes and chimes stay underneath, about 10 dB below the voice.
+Lyrics, translation, timing and the voice licence are in `audio/nasheed/lyrics.md`.
+
+```bash
+sudo apt-get install mbrola mbrola-ar1 mbrola-ar2
+python3 audio/synth.py              # also writes the sound-design stem audio/stems/fx.wav
+python3 audio/nasheed/nasheed.py    # -> audio/nasheed/nasheed_mix.wav
+bash scripts/encode_nasheed.sh      # copies the video stream untouched, adds the nasheed (-14 LUFS)
+```
 
 ## Rebuild from scratch
 

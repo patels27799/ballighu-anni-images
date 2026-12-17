@@ -223,6 +223,9 @@ print('reverb sfx...'); IR2 = make_ir(1.8, 3.0)
 sfx = reverb(sfx, IR2, 0.3); amb = reverb(amb, IR2, 0.2)
 
 # ---------------------------------------------------------------- mix & master
+# sound-design stem (no music) for alternative soundtracks such as the nasheed mix
+os.makedirs(os.path.join(ROOT, 'audio', 'stems'), exist_ok=True)
+wavfile.write(os.path.join(ROOT, 'audio', 'stems', 'fx.wav'), SR, ((sfx + amb) * 0.55)[:int(TL['DURATION'] * SR)].astype(np.float32))
 env_sfx = lp(np.abs(sfx).mean(1), 3)
 duck = 1 - 0.3 * np.clip(env_sfx / (env_sfx.max() + 1e-9) * 2.5, 0, 1)
 mix = music * duck[:, None] * 1.15 + sfx * 0.55 + amb * 0.55

@@ -4,3 +4,5 @@ logs/
 build/bundle.js
 output/my-journey-2026-4k.mp4
 audio/soundtrack.wav
+audio/stems/
+audio/nasheed/*.wav
