@@ -13,7 +13,7 @@ import { SHOTS } from './timeline.js';
 const D2R = Math.PI / 180;
 const COUNTRY = { MAN: 'ENGLAND', AGP: 'SPAIN', IST: 'TÜRKIYE', TIA: 'ALBANIA', KEF: 'ICELAND', GLA: 'SCOTLAND', LHR: 'ENGLAND', BOM: 'INDIA' };
 const CITY_UP = { MAN: 'MANCHESTER', AGP: 'MÁLAGA', IST: 'ISTANBUL', TIA: 'TIRANA', KEF: 'REYKJAVÍK', GLA: 'GLASGOW', LHR: 'LONDON HEATHROW', BOM: 'MUMBAI' };
-const ALL_ROUTES = [['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
+const ALL_ROUTES = [['BOM', 'MAN'], ['MAN', 'AGP'], ['AGP', 'MAN'], ['MAN', 'IST'], ['IST', 'MAN'], ['MAN', 'TIA'], ['TIA', 'MAN'], ['MAN', 'KEF'], ['KEF', 'MAN'], ['GLA', 'LHR'], ['LHR', 'BOM']];
 
 function heading(from, to) {
   const { up, east, north } = frameAt(from);
@@ -286,7 +286,7 @@ export class Director {
     const focus = ll2v(lerp(50, 43, k), lerp(8, 24, k), 1);
     camAt(cam, focus, lerp(1.0, 2.4, k), lerp(0.45, 0.12, k), lerp(0.25, 0.05, k), 0.22);
     ALL_ROUTES.forEach(([f, t], i) => {
-      const ret = i % 2 === 1 && i < 8; const r = this.route(f, t, ret);
+      const ret = i % 2 === 0 && i > 0 && i < 9; const r = this.route(f, t, ret);
       const p = ease('power2.inOut', remap(lt, 0.15 + i * 0.16, 1.2 + i * 0.16));
       r.set(p, 0, 1);
     });
@@ -426,7 +426,7 @@ export class Director {
         O.txt(g, P.chapter, CX, 770, { size: 30, weight: 500, ls: 18, color: O.GOLD, align: 'center', a: A(ac) });
         const lw = 110 * ease('power2.out', remap(lt, 0.25, 0.9));
         O.line(g, CX - lw, 800, CX + lw, 800, { a: A(ac) * 0.8, w: 2 });
-        const opt = O.fit(g, P.chapterTitle, { fam: O.SERIF, size: 118, weight: 400, ls: lerp(4, 10, lt / 2) }, 940);
+        const opt = O.fit(g, P.chapterTitle, { fam: O.SERIF, size: 118, weight: 400, ls: lerp(4, 10, clamp(lt / 2)) }, 820);
         O.txt(g, P.chapterTitle, CX, 930, { ...opt, align: 'center', a: A(ac), grad: O.SILVER_GRAD, dy: (1 - ease('power2.out', remap(lt, 0.15, 0.9))) * 20 });
       }
       // marker labels
@@ -515,7 +515,7 @@ export class Director {
       O.txt(g, 'COUNTLESS DESTINATIONS,', CX, 755, { size: 34, weight: 500, ls: 9, color: O.WHITE, align: 'center', a: a2 });
       O.txt(g, 'UNFORGETTABLE MEMORIES', CX, 805, { size: 34, weight: 500, ls: 9, color: O.WHITE, align: 'center', a: a2 });
       O.txt(g, 'AND THE ADVENTURE CONTINUES...', CX, 935, { fam: O.SERIF, style: 'italic', size: 54, weight: 500, ls: 3, align: 'center', a: a3, grad: O.GOLD_GRAD, glow: 'rgba(216,180,106,0.35)', blur: (1 - ease('power2.out', remap(lt, 4.0, 5.0))) * 8 });
-      O.txt(g, '12 FLIGHTS   ·   8 AIRPORTS   ·   6 COUNTRIES', CX, 1005, { size: 20, weight: 400, ls: 8, color: O.SILVER, align: 'center', a: a3 * 0.85 });
+      O.txt(g, '13 FLIGHTS   ·   8 AIRPORTS   ·   6 COUNTRIES', CX, 1005, { size: 20, weight: 400, ls: 8, color: O.SILVER, align: 'center', a: a3 * 0.85 });
     }
     g.restore();
   }

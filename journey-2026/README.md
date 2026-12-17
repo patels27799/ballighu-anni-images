@@ -1,19 +1,20 @@
 # My Travel Story 2025–2026: a procedural cinematic Instagram Reel
 
-An 86-second **vertical 9:16 (1080×1920) 30 fps** cinematic Instagram Reel of the 2026 flights, generated
+An 89-second **vertical 9:16 (1080×1920) 30 fps** cinematic Instagram Reel of the flights from June 2025 to December 2026, generated
 **entirely from code**. There are no photographs, stock footage, downloaded videos, samples or recordings.
 Every pixel is rendered by custom WebGL shaders, and every sound is synthesized from oscillators and noise.
 
 | | |
 |---|---|
 | Reel | `output/MY_TRAVEL_STORY_2025_2026.mp4` (H.264 High, 1080×1920, 30 fps, AAC 256k, −14 LUFS) |
-| Length | 86.2 s, 2,586 frames (rendered at 1440×2560 and downscaled with Lanczos for clean edges) |
+| Length | 88.8 s, 2,664 frames (rendered at 1440×2560 and downscaled with Lanczos for clean edges) |
 
 ## Story structure (chronological)
 
 | Chapter | Flights | Scenes |
 |---|---|---|
 | Opening | — | Sunrise over Earth's limb · *MY TRAVEL STORY · 2025 — 2026* |
+| Prologue · Mumbai · Manchester | BOM→MAN 11 Jun 2025 | Whole-globe route from India to England · golden-hour landing at Manchester |
 | 1 · Málaga | MAN→AGP 16 May 2026 · AGP→MAN 20 May 2026 | Globe route · Manchester takeoff · Málaga sunset landing · return arc |
 | 2 · Istanbul | MAN→IST 12 Jun 2026 · IST→MAN 17 Jun 2026 | Low globe pass · golden landing beside the Bosphorus, bridge, domes and minarets · return arc |
 | 3 · Istanbul · Autumn | MAN→IST 29 Sep 2026 · IST→MAN 4 Oct 2026 | Sunset cruise above the clouds · night arrival over the lit city · return arc |
@@ -66,7 +67,7 @@ Requirements: Node 18+, Python 3 with numpy and scipy, FFmpeg, Playwright with C
 ```bash
 npm install
 pip install numpy scipy
-bash scripts/render_all.sh          # build → render 2,586 frames at 1440×2560 (resumable) → synth audio → encode
+bash scripts/render_all.sh          # build → render 2,664 frames at 1440×2560 (resumable) → synth audio → encode
 ```
 
 Quick preview stills: `node scripts/render.mjs --w 540 --h 960 --out /tmp/prev --frames 300,900,2400 --force`.
