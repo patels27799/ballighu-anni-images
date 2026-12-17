@@ -8,6 +8,7 @@ Every pixel is rendered by custom WebGL shaders, and every sound is synthesized 
 |---|---|
 | Reel | `output/MY_TRAVEL_STORY_2025_2026.mp4` (H.264 High, 1080×1920, 30 fps, AAC 256k, −14 LUFS) |
 | Reel with nasheed | `output/MY_JOURNEY_WITH_NASHEED.mp4` (same video stream, original a-cappella Arabic nasheed) |
+| For Instagram music | `output/MY_JOURNEY_FOR_INSTAGRAM_MUSIC.mp4`: same video with only soft flight sound effects, ready for a track added in Instagram |
 | Length | 88.8 s, 2,664 frames (rendered at 1440×2560 and downscaled with Lanczos for clean edges) |
 
 ## Story structure (chronological)
@@ -74,6 +75,11 @@ python3 audio/synth.py              # also writes the sound-design stem audio/st
 python3 audio/nasheed/nasheed.py    # -> audio/nasheed/nasheed_mix.wav
 bash scripts/encode_nasheed.sh      # copies the video stream untouched, adds the nasheed (-14 LUFS)
 ```
+
+### Using your own nasheed recording
+`bash scripts/add_track.sh <audio file> [start offset s] [fx dB | off]` puts a track you have the rights to under the reel. The video is copied untouched,
+the track is trimmed to 88.8 s with a 1.5 s fade in and 3.5 s fade out at −14 LUFS, and the flight sound effects can sit underneath (default −24 dB, or `off`).
+Output: `output/MY_JOURNEY_WITH_NASHEED.mp4` (any previous file is kept as `_previous.mp4`).
 
 ## Rebuild from scratch
 
